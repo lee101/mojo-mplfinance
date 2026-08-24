@@ -271,7 +271,7 @@ def test_geometry_simd_tail():
 
 
 @pytest.mark.parametrize("n", [32_767, 32_771])
-def test_geometry_parallel_threshold(n):
+def test_large_geometry_with_simd_remainder(n):
     dates = np.arange(n, dtype=float)
     opens = dates + 1.0
     highs = dates + 3.0

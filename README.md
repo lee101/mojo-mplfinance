@@ -86,7 +86,7 @@ string. It returns an `OHLCV` named tuple of NumPy arrays.
 
 The 43 tests compare numerical values, NaN behavior, datetime indexes,
 matplotlib collection segments, polygon paths, colors, line widths, mutations,
-exceptions, SIMD tails, and the geometry parallel threshold against real
+exceptions, SIMD tails, and large geometry inputs against real
 `mplfinance==0.12.10b0` and Pandas.
 
 ## Not covered
@@ -106,26 +106,28 @@ parity testing and gradual adoption.
 ## Benchmarks
 
 Measured with `pixi run bench` on an Intel Xeon E5-2697 v4 at 2.30 GHz, Linux
-x86-64. The environment used Mojo `1.0.0b3.dev2026072406`, mplfinance
+x86-64. The environment used Mojo `1.1.0.dev2026081105`, mplfinance
 `0.12.10b0`, Pandas `3.0.5`, NumPy `2.5.1`, and matplotlib `3.11.1`. Times are
 the best of three same-process runs after loading the shared library.
 
 | case | mojo-mplfinance | upstream/reference | speedup |
 | --- | ---: | ---: | ---: |
-| OHLCV resample (2M ticks -> 1-minute) | 32.47 ms | 82.66 ms | 2.55x |
-| Candlestick collections (100k bars) | 1004.86 ms | 3188.93 ms | 3.17x |
-| OHLC-bar collections (100k bars) | 1459.69 ms | 2174.43 ms | 1.49x |
-| Rolling mean period=20 (5M) | 39.78 ms | 402.73 ms | 10.12x |
-| EMA span=20 (5M) | 39.20 ms | 214.44 ms | 5.47x |
-| ATR tail length=500k | 1.80 ms | 439.96 ms | 244.27x |
+| OHLCV resample (2M ticks -> 1-minute) | 28.58 ms | 90.75 ms | 3.18x |
+| Candlestick collections (100k bars) | 411.90 ms | 2759.27 ms | 6.70x |
+| OHLC-bar collections (100k bars) | 401.84 ms | 1889.46 ms | 4.70x |
+| Rolling mean period=20 (5M) | 26.84 ms | 202.33 ms | 7.54x |
+| EMA span=20 (5M) | 26.49 ms | 119.62 ms | 4.52x |
+| ATR tail length=500k | 1.67 ms | 380.86 ms | 227.61x |
 
 Resampling keeps the DatetimeIndex at its existing resolution, so the two-million
 timestamp input remains zero-copy instead of being converted to nanoseconds.
 Bucket high, low, and volume reductions and both geometry kernels use native
-SIMD widths with scalar tails. Geometry generation switches to eight CPU workers
-at 32,768 bars; smaller inputs stay serial. Matplotlib's per-segment `Path`
-construction remains the dominant cost in the two collection benchmarks. These
-are measured end-to-end results, not projected kernel-only numbers.
+SIMD widths with scalar tails. The collection wrappers use matplotlib's fast
+`Path` constructor and reuse one path's simplification settings, avoiding shape
+validation and rc-parameter lookup for every segment. No CPU parallel path is
+enabled: profiling shows native geometry preparation is negligible beside the
+Python `Path` objects, so thread launch overhead would not improve these
+end-to-end cases. These are measured results, not projected kernel-only numbers.
 
 There is no GPU path. Aggregation and geometry are memory-bound at well below
 two floating-point operations per byte moved, while EMA has a loop-carried

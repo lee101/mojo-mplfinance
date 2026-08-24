@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib import colors as mcolors
+from matplotlib.path import Path
 
 from ._lib import addr, checked_status, f64, i64, lib
 from .data import prepare_candles, prepare_ohlc
@@ -147,6 +148,18 @@ def _updown_rgba_array(upcolor, downcolor, up, alpha=None):
     return colors
 
 
+def _line_collection(segments, *, colors, linewidths):
+    collection = LineCollection([], colors=colors, linewidths=linewidths)
+    if len(segments):
+        template = Path._fast_from_codes_and_verts(segments[0], None)
+        collection._paths = [template] + [
+            Path._fast_from_codes_and_verts(segment, None, template)
+            for segment in segments[1:]
+        ]
+        collection.stale = True
+    return collection
+
+
 def _construct_candlestick_collections(
     dates, opens, highs, lows, closes, marketcolors=None, config=None
 ):
@@ -204,7 +217,7 @@ def _construct_candlestick_collections(
         )
     linewidth = config["_width_config"]["candle_linewidth"]
     return [
-        LineCollection(
+        _line_collection(
             geometry.wick_segments, colors=wickcolor, linewidths=linewidth
         ),
         PolyCollection(
@@ -249,7 +262,7 @@ def _construct_hollow_candlestick_collections(
     edges = _updown_colors(up, down, opens, closes, use_prev_close=True)
     linewidth = 1.25 * config["_width_config"]["candle_linewidth"]
     return [
-        LineCollection(
+        _line_collection(
             geometry.wick_segments, colors=edges, linewidths=linewidth
         ),
         PolyCollection(
@@ -297,9 +310,9 @@ def _construct_ohlc_collections(
         )
     linewidth = config["_width_config"]["ohlc_linewidth"]
     return [
-        LineCollection(geometry.range_segments, colors=colors, linewidths=linewidth),
-        LineCollection(geometry.open_segments, colors=colors, linewidths=linewidth),
-        LineCollection(geometry.close_segments, colors=colors, linewidths=linewidth),
+        _line_collection(geometry.range_segments, colors=colors, linewidths=linewidth),
+        _line_collection(geometry.open_segments, colors=colors, linewidths=linewidth),
+        _line_collection(geometry.close_segments, colors=colors, linewidths=linewidth),
     ]
 
 
