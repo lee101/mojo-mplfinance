@@ -1,14 +1,11 @@
 """Numerical kernels for OHLC aggregation and mplfinance plot preparation."""
 
-from std.algorithm import parallelize
 from std.math import abs, isnan
 from std.sys import simd_width_of as simdwidthof
 
 comptime FPtr = UnsafePointer[Float64, AnyOrigin[mut=True]]
 comptime IPtr = UnsafePointer[Int64, AnyOrigin[mut=True]]
 comptime BPtr = UnsafePointer[UInt8, AnyOrigin[mut=True]]
-comptime GEOMETRY_PARALLEL_THRESHOLD = 32768
-comptime GEOMETRY_CHUNK_SIZE = 4096
 
 
 def floor_div(value: Int64, divisor: Int64) -> Int64:
@@ -365,54 +362,20 @@ def mmf_candle_geometry(
     var vertices = FPtr(unsafe_from_address=vertices_addr)
     var segments = FPtr(unsafe_from_address=segments_addr)
     var up = BPtr(unsafe_from_address=up_addr)
-    if n < GEOMETRY_PARALLEL_THRESHOLD:
-        candle_geometry_range(
-            dates,
-            op,
-            hi,
-            lo,
-            cl,
-            n,
-            half_width,
-            vertices,
-            segments,
-            up,
-            0,
-            n,
-        )
-    else:
-        @__copy_capture(dates)
-        @__copy_capture(op)
-        @__copy_capture(hi)
-        @__copy_capture(lo)
-        @__copy_capture(cl)
-        @__copy_capture(n)
-        @__copy_capture(half_width)
-        @__copy_capture(vertices)
-        @__copy_capture(segments)
-        @__copy_capture(up)
-        @parameter
-        def work(task: Int):
-            var start = task * GEOMETRY_CHUNK_SIZE
-            var stop = min(start + GEOMETRY_CHUNK_SIZE, n)
-            candle_geometry_range(
-                dates,
-                op,
-                hi,
-                lo,
-                cl,
-                n,
-                half_width,
-                vertices,
-                segments,
-                up,
-                start,
-                stop,
-            )
-
-        parallelize[work](
-            (n + GEOMETRY_CHUNK_SIZE - 1) // GEOMETRY_CHUNK_SIZE, 8
-        )
+    candle_geometry_range(
+        dates,
+        op,
+        hi,
+        lo,
+        cl,
+        n,
+        half_width,
+        vertices,
+        segments,
+        up,
+        0,
+        n,
+    )
     return 0
 
 
@@ -510,55 +473,20 @@ def mmf_ohlc_geometry(
     var open_ticks = FPtr(unsafe_from_address=open_ticks_addr)
     var close_ticks = FPtr(unsafe_from_address=close_ticks_addr)
     var up = BPtr(unsafe_from_address=up_addr)
-    if n < GEOMETRY_PARALLEL_THRESHOLD:
-        ohlc_geometry_range(
-            dates,
-            op,
-            hi,
-            lo,
-            cl,
-            tick_size,
-            ranges,
-            open_ticks,
-            close_ticks,
-            up,
-            0,
-            n,
-        )
-    else:
-        @__copy_capture(dates)
-        @__copy_capture(op)
-        @__copy_capture(hi)
-        @__copy_capture(lo)
-        @__copy_capture(cl)
-        @__copy_capture(n)
-        @__copy_capture(tick_size)
-        @__copy_capture(ranges)
-        @__copy_capture(open_ticks)
-        @__copy_capture(close_ticks)
-        @__copy_capture(up)
-        @parameter
-        def work(task: Int):
-            var start = task * GEOMETRY_CHUNK_SIZE
-            var stop = min(start + GEOMETRY_CHUNK_SIZE, n)
-            ohlc_geometry_range(
-                dates,
-                op,
-                hi,
-                lo,
-                cl,
-                tick_size,
-                ranges,
-                open_ticks,
-                close_ticks,
-                up,
-                start,
-                stop,
-            )
-
-        parallelize[work](
-            (n + GEOMETRY_CHUNK_SIZE - 1) // GEOMETRY_CHUNK_SIZE, 8
-        )
+    ohlc_geometry_range(
+        dates,
+        op,
+        hi,
+        lo,
+        cl,
+        tick_size,
+        ranges,
+        open_ticks,
+        close_ticks,
+        up,
+        0,
+        n,
+    )
     return 0
 
 
