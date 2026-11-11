@@ -46,7 +46,7 @@ def aggregate_max(values: FPtr, start: Int, stop: Int, dst: FPtr, group: Int):
     if not found:
         return
     while i + W <= stop:
-        var values_vec = values.load[width=W](i)
+        var values_vec = values.unsafe_load[width=W](i)
         var clean = isnan(values_vec).select(
             SIMD[DType.float64, W](result), values_vec
         )
@@ -74,7 +74,7 @@ def aggregate_min(values: FPtr, start: Int, stop: Int, dst: FPtr, group: Int):
     if not found:
         return
     while i + W <= stop:
-        var values_vec = values.load[width=W](i)
+        var values_vec = values.unsafe_load[width=W](i)
         var clean = isnan(values_vec).select(
             SIMD[DType.float64, W](result), values_vec
         )
@@ -93,7 +93,7 @@ def aggregate_sum(values: FPtr, start: Int, stop: Int) -> Float64:
     var vector_total = SIMD[DType.float64, W](0.0)
     var i = start
     while i + W <= stop:
-        var values_vec = values.load[width=W](i)
+        var values_vec = values.unsafe_load[width=W](i)
         vector_total += isnan(values_vec).select(
             SIMD[DType.float64, W](0.0), values_vec
         )
@@ -270,11 +270,11 @@ def candle_geometry_range(
     comptime W = simdwidthof[DType.float64]()
     var i = start
     while i + W <= stop:
-        var x = dates.load[width=W](i)
-        var open_vec = op.load[width=W](i)
-        var high_vec = hi.load[width=W](i)
-        var low_vec = lo.load[width=W](i)
-        var close_vec = cl.load[width=W](i)
+        var x = dates.unsafe_load[width=W](i)
+        var open_vec = op.unsafe_load[width=W](i)
+        var high_vec = hi.unsafe_load[width=W](i)
+        var low_vec = lo.unsafe_load[width=W](i)
+        var close_vec = cl.unsafe_load[width=W](i)
         var left = x - half_width
         var right = x + half_width
         (vertices + i * 8).strided_store[width=W](left, 8)
@@ -396,11 +396,11 @@ def ohlc_geometry_range(
     comptime W = simdwidthof[DType.float64]()
     var i = start
     while i + W <= stop:
-        var x = dates.load[width=W](i)
-        var open_vec = op.load[width=W](i)
-        var high_vec = hi.load[width=W](i)
-        var low_vec = lo.load[width=W](i)
-        var close_vec = cl.load[width=W](i)
+        var x = dates.unsafe_load[width=W](i)
+        var open_vec = op.unsafe_load[width=W](i)
+        var high_vec = hi.unsafe_load[width=W](i)
+        var low_vec = lo.unsafe_load[width=W](i)
+        var close_vec = cl.unsafe_load[width=W](i)
         (ranges + i * 4).strided_store[width=W](x, 4)
         (ranges + i * 4 + 1).strided_store[width=W](low_vec, 4)
         (ranges + i * 4 + 2).strided_store[width=W](x, 4)
